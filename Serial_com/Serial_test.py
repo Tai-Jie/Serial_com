@@ -25,25 +25,26 @@ class SerialPublisherSubscriber(Node):
         self.turningPos = 0  # Initial position
 
     def joystick_callback(self, msg):
-        # self.get_logger().info(f'Received joystick message: "{msg.axes}"')
-        if(msg.buttons[1] == 1):  # Example: Send data when button 1 is pressed
-            self.serial_port.write("right\n".encode('ascii')) # Send data to serial
-            self.get_logger().info('Sent "right" to serial port')
-        elif(msg.buttons[2] == 1):
-            self.serial_port.write("left\n".encode('ascii')) # Send data to serial
-            self.get_logger().info('Sent "left" to serial port')
-        # self.get_logger().info(f'forward axes: {msg.axes[1]}, turning axes: {msg.axes[3]}')
+        if(msg.buttons[0] == 1):
+            self.serial_port.write("STOP\n".encode('ascii')) # Send data to serial
+            self.get_logger().info('Sent "stop" to serial port')
+        if(msg.buttons[3] == 1):
+            self.serial_port.write("CALB\n".encode('ascii')) # Send data to serial
+            self.get_logger().info('Sent "calibrate" to serial port')
+        if(msg.buttons[1] == 1):
+            self.serial_port.write("START\n".encode('ascii')) # Send data to serial
+            
         self.forwardPos = msg.axes[1]  # Update forward position based on joystick input
         self.turningPos = msg.axes[3]  # Update turning position based on joystick input
 
-    def send_control_data(self):
-        self.serial_port.write("turning\n".encode('ascii'))
-        turning_value = int(self.turningPos * 90)
-        forward_value = int(self.forwardPos * 255)
+    def send_control_data(self):       
+        turning_value = int(self.turningPos * 45)
+        forward_value = int(self.forwardPos * 100)
         try:
+            self.serial_port.write("TURN\n".encode('ascii'))
             self.serial_port.write(str(turning_value).encode('ascii'))
             self.serial_port.write("\n".encode('ascii'))
-            self.serial_port.write("forward\n".encode('ascii'))
+            self.serial_port.write("FORW\n".encode('ascii'))
             self.serial_port.write(str(forward_value).encode('ascii'))
             self.serial_port.write("\n".encode('ascii'))
         except Exception as e:
