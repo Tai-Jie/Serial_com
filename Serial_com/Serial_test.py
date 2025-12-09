@@ -14,7 +14,7 @@ class SerialPublisherSubscriber(Node):
             '/joy',
             self.joystick_callback,
             10)
-        self.serial_port = serial.Serial('/dev/ttyCH341USB0', 19200, timeout=1) # Adjust port and baud rate
+        self.serial_port = serial.Serial('/dev/ttyCH341USB0', 115200, timeout=1) # Adjust port and baud rate
         self.serial_port.setDTR(True)
         self.get_clock().sleep_for(Duration(seconds=0.1))
         self.serial_port.setDTR(False)
@@ -33,7 +33,26 @@ class SerialPublisherSubscriber(Node):
             self.get_logger().info('Sent "calibrate" to serial port')
         if(msg.buttons[1] == 1):
             self.serial_port.write("START\n".encode('ascii')) # Send data to serial
-            
+            self.get_logger().info('Sent "start" to serial port')
+        if(msg.axes[7] == 0 and getattr(self, 'pullyState', None) != "STOP"): 
+            self.pullyState = "STOP"
+            self.serial_port.write("PULLYSTOP\n".encode('ascii')) # Send data to serial
+            self.get_logger().info('Sent "pulley stop" to serial port')
+        if(msg.axes[7] == 1 and getattr(self, 'pullyState', None) != "UP"): 
+            self.pullyState = "UP"
+            self.serial_port.write("PULLYUP\n".encode('ascii')) # Send data to serial
+            self.get_logger().info('Sent "pulley up" to serial port')
+        elif(msg.axes[7] == -1 and getattr(self, 'pullyState', None) != "DOWN"): 
+            self.pullyState = "DOWN"
+            self.serial_port.write("PULLYDOWN\n".encode('ascii')) # Send data to serial
+            self.get_logger().info('Sent "pulley down" to serial port')
+        if(msg.buttons[5] == 1):
+            self.serial_port.write("GRAB\n".encode('ascii')) # Send data to serial
+            self.get_logger().info('Sent "grab" to serial port')
+        if(msg.buttons[4] == 1):
+            self.serial_port.write("RELEASE\n".encode('ascii')) # Send data to serial
+            self.get_logger().info('Sent "release" to serial port')
+
         self.forwardPos = msg.axes[1]  # Update forward position based on joystick input
         self.turningPos = msg.axes[3]  # Update turning position based on joystick input
 
@@ -43,10 +62,10 @@ class SerialPublisherSubscriber(Node):
         try:
             self.serial_port.write("TURN\n".encode('ascii'))
             self.serial_port.write(str(turning_value).encode('ascii'))
-            self.serial_port.write("\n".encode('ascii'))
+            # self.serial_port.write("\n".encode('ascii'))
             self.serial_port.write("FORW\n".encode('ascii'))
             self.serial_port.write(str(forward_value).encode('ascii'))
-            self.serial_port.write("\n".encode('ascii'))
+            # self.serial_port.write("\n".encode('ascii'))
         except Exception as e:
             self.get_logger().error(f'Error sending turning value: {e}')    
         
@@ -60,6 +79,7 @@ class SerialPublisherSubscriber(Node):
                 self.get_logger().info(f'Read serial data: "{msg.data}"')
             except Exception as e:
                 self.get_logger().error(f'Error reading serial data: {e}')
+        # need to add arduino not responding check
 
 def main(args=None):
     rclpy.init(args=args)
