@@ -1,3 +1,0 @@
-[console_scripts]
-Serial_test = Serial_com.Serial_test:main
-

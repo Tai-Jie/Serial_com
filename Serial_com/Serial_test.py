@@ -1,7 +1,8 @@
-import rclpy
-from rclpy.node import Node
+import rclpy # pyright: ignore[reportMissingImports]
+from rclpy.node import Node # pyright: ignore[reportMissingImports]
 from std_msgs.msg import String
 from sensor_msgs.msg import Joy
+from geometry_msgs.msg import Point
 import serial
 from rclpy.duration import Duration
 
@@ -9,10 +10,15 @@ class SerialPublisherSubscriber(Node):
     def __init__(self):
         super().__init__('serial_comm_node')
         self.publisher_ = self.create_publisher(String, 'serial_data_out', 10)
-        self.subscription = self.create_subscription(
+        self.subscription1 = self.create_subscription(
             Joy,
             '/joy',
             self.joystick_callback,
+            10)
+        self.subscription2 = self.create_subscription(
+            Point,
+            '/OccCommand',
+            self.command_callback,
             10)
         self.serial_port = serial.Serial('/dev/ttyCH341USB0', 115200, timeout=1) # Adjust port and baud rate
         self.serial_port.setDTR(True)
@@ -20,9 +26,28 @@ class SerialPublisherSubscriber(Node):
         self.serial_port.setDTR(False)
         self.get_clock().sleep_for(Duration(seconds=1))
         self.timer = self.create_timer(0.1, self.read_serial_data)
-        self.controllerTimer = self.create_timer(0.1, self.send_control_data)
+        self.controllerTimer = self.create_timer(0.025, self.send_control_data)
         self.forwardPos = 0  # Initial position
         self.turningPos = 0  # Initial position
+
+    def command_callback(self, msg):
+        # self.get_logger().info(f"Received Point message: x={msg.x}, y={msg.y}, z={msg.z}")
+        if(msg.x == 0):
+            self.serial_port.write("STOP\n".encode('ascii')) # Send data to serial
+            self.get_logger().info('Sent "stop" to serial port')
+        elif(msg.x == 1):
+            self.serial_port.write("START\n".encode('ascii')) # Send data to serial
+            self.get_logger().info('Sent "start" to serial port')
+        elif(msg.x == 2):
+            self.serial_port.write("CALB\n".encode('ascii')) # Send data to serial
+            self.get_logger().info('Sent "calibrate" to serial port')
+        elif(msg.x == 3):         
+            self.forwardPos = msg.y  # Update forward position based on joystick input
+            self.get_logger().info('Sent "forward position update" to serial port')
+        elif(msg.x == 4):
+            self.turningPos = msg.y  # Update turning position based on joystick input
+            self.get_logger().info('Sent "turning position update" to serial port')
+
 
     def joystick_callback(self, msg):
         if(msg.buttons[0] == 1):
@@ -76,7 +101,7 @@ class SerialPublisherSubscriber(Node):
                 msg = String()
                 msg.data = data
                 self.publisher_.publish(msg)
-                self.get_logger().info(f'Read serial data: "{msg.data}"')
+                # self.get_logger().info(f'Read serial data: "{msg.data}"')
             except Exception as e:
                 self.get_logger().error(f'Error reading serial data: {e}')
         # need to add arduino not responding check
